@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Solicitações</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #f0f2f5;
+      color: #1a1a2e;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      color: #fff;
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.3);
+    }
+    header h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: .3px; }
+    header span { font-size: 1.6rem; }
+
+    main { max-width: 1100px; margin: 0 auto; padding: 28px 20px; }
+
+    /* ── Resumo ── */
+    .resumo {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+    .card-resumo {
+      flex: 1;
+      min-width: 160px;
+      background: #fff;
+      border-radius: 12px;
+      padding: 20px 24px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.08);
+      text-align: center;
+    }
+    .card-resumo .numero {
+      font-size: 2.4rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .card-resumo .label { font-size: .82rem; color: #666; margin-top: 4px; text-transform: uppercase; letter-spacing: .5px; }
+    .card-resumo.pendente .numero { color: #e67e22; }
+    .card-resumo.concluida .numero { color: #27ae60; }
+    .card-resumo.total .numero { color: #2980b9; }
+
+    /* ── Formulário ── */
+    .form-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.08);
+      margin-bottom: 28px;
+    }
+    .form-card h2 { font-size: 1rem; font-weight: 600; margin-bottom: 18px; color: #16213e; }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+    @media (max-width: 700px) { .form-grid { grid-template-columns: 1fr; } }
+
+    label { font-size: .82rem; color: #555; display: block; margin-bottom: 5px; }
+    input, select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1.5px solid #d0d5dd;
+      border-radius: 8px;
+      font-size: .9rem;
+      transition: border-color .2s;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: #2980b9; box-shadow: 0 0 0 3px rgba(41,128,185,.12); }
+    input.erro { border-color: #e74c3c; }
+
+    .btn {
+      padding: 9px 22px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: .9rem;
+      font-weight: 600;
+      transition: opacity .2s, transform .1s;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-primary { background: #2980b9; color: #fff; }
+    .btn-primary:hover { opacity: .9; }
+    .btn-sm { padding: 5px 12px; font-size: .78rem; border-radius: 6px; }
+    .btn-success { background: #27ae60; color: #fff; }
+    .btn-warning { background: #e67e22; color: #fff; }
+    .btn-secondary { background: #95a5a6; color: #fff; }
+
+    .msg-erro { color: #e74c3c; font-size: .8rem; margin-top: 8px; display: none; }
+
+    /* ── Filtro ── */
+    .filtro-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .filtro-bar label { font-size: .85rem; color: #555; margin: 0; white-space: nowrap; }
+    .filtro-bar select { width: auto; min-width: 160px; }
+
+    /* ── Tabela ── */
+    .table-card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.08);
+      overflow: hidden;
+    }
+    .table-card h2 { font-size: 1rem; font-weight: 600; padding: 18px 24px 0; color: #16213e; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    thead { background: #f8f9fb; }
+    th { padding: 10px 16px; text-align: left; font-size: .78rem; text-transform: uppercase; letter-spacing: .5px; color: #888; border-bottom: 1px solid #eee; }
+    td { padding: 12px 16px; font-size: .88rem; border-bottom: 1px solid #f2f2f2; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafcff; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: .75rem;
+      font-weight: 600;
+    }
+    .badge-pendente { background: #fef3e2; color: #e67e22; }
+    .badge-andamento { background: #e8f4fd; color: #2980b9; }
+    .badge-concluida { background: #eafaf1; color: #27ae60; }
+    .badge-cancelada { background: #fdecea; color: #e74c3c; }
+
+    .actions { display: flex; gap: 6px; }
+    .vazio { text-align: center; color: #aaa; padding: 40px; font-size: .9rem; }
+
+    /* ── Modal ── */
+    .overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,.45);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    .overlay.ativo { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 14px;
+      padding: 28px;
+      width: 340px;
+      box-shadow: 0 8px 30px rgba(0,0,0,.2);
+    }
+    .modal h3 { margin-bottom: 16px; font-size: 1rem; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 20px; justify-content: flex-end; }
+  </style>
+</head>
+<body>
+
+<header>
+  <span>📋</span>
+  <h1>Sistema de Controle de Solicitações</h1>
+</header>
+
+<main>
+
+  <!-- Resumo -->
+  <div class="resumo">
+    <div class="card-resumo total">
+      <div class="numero" id="total">0</div>
+      <div class="label">Total</div>
+    </div>
+    <div class="card-resumo pendente">
+      <div class="numero" id="qtd-pendente">0</div>
+      <div class="label">Pendentes</div>
+    </div>
+    <div class="card-resumo concluida">
+      <div class="numero" id="qtd-concluida">0</div>
+      <div class="label">Concluídas</div>
+    </div>
+  </div>
+
+  <!-- Formulário -->
+  <div class="form-card">
+    <h2>➕ Nova Solicitação</h2>
+    <div class="form-grid">
+      <div>
+        <label for="titulo">Título *</label>
+        <input type="text" id="titulo" placeholder="Ex.: Compra notebook" />
+      </div>
+      <div>
+        <label for="solicitante">Solicitante</label>
+        <input type="text" id="solicitante" placeholder="Ex.: João Silva" />
+      </div>
+      <div>
+        <label for="status-novo">Status *</label>
+        <select id="status-novo">
+          <option value="Pendente">Pendente</option>
+          <option value="Em andamento">Em andamento</option>
+          <option value="Concluída">Concluída</option>
+          <option value="Cancelada">Cancelada</option>
+        </select>
+      </div>
+      <div>
+        <button class="btn btn-primary" onclick="criarSolicitacao()">Salvar</button>
+      </div>
+    </div>
+    <p class="msg-erro" id="msg-erro">Preencha todos os campos obrigatórios.</p>
+  </div>
+
+  <!-- Lista -->
+  <div class="table-card">
+    <h2>📄 Solicitações</h2>
+
+    <div class="filtro-bar" style="padding: 12px 24px 0;">
+      <label for="filtro-status">Filtrar por status:</label>
+      <select id="filtro-status" onchange="filtrar()">
+        <option value="">Todos</option>
+        <option value="Pendente">Pendente</option>
+        <option value="Em andamento">Em andamento</option>
+        <option value="Concluída">Concluída</option>
+        <option value="Cancelada">Cancelada</option>
+      </select>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Título</th>
+          <th>Solicitante</th>
+          <th>Status</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="tabela-body">
+        <tr><td colspan="5" class="vazio">Nenhuma solicitação cadastrada.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</main>
+
+<!-- Modal de edição de status -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h3>✏️ Alterar Status</h3>
+    <label for="novo-status-modal">Novo status</label>
+    <select id="novo-status-modal" style="width:100%; margin-top:6px;">
+      <option value="Pendente">Pendente</option>
+      <option value="Em andamento">Em andamento</option>
+      <option value="Concluída">Concluída</option>
+      <option value="Cancelada">Cancelada</option>
+    </select>
+    <div class="modal-actions">
+      <button class="btn btn-secondary btn-sm" onclick="fecharModal()">Cancelar</button>
+      <button class="btn btn-primary btn-sm" onclick="salvarStatus()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── Configuração ──────────────────────────────────────────────────────────
+  const API = 'http://localhost:5000';
+
+  let todas = [];
+  let editandoId = null;
+
+  // ── Inicialização ─────────────────────────────────────────────────────────
+  carregarSolicitacoes();
+
+  async function carregarSolicitacoes() {
+    try {
+      const res = await fetch(`${API}/solicitacoes`);
+      todas = await res.json();
+      renderizar();
+    } catch {
+      // Fallback para demonstração offline (sem backend rodando)
+      renderizar();
+    }
+  }
+
+  // ── Criar solicitação ─────────────────────────────────────────────────────
+  async function criarSolicitacao() {
+    const titulo = document.getElementById('titulo').value.trim();
+    const solicitante = document.getElementById('solicitante').value.trim();
+    const status = document.getElementById('status-novo').value;
+    const msgErro = document.getElementById('msg-erro');
+    const inputTitulo = document.getElementById('titulo');
+
+    if (!titulo || !status) {
+      msgErro.style.display = 'block';
+      inputTitulo.classList.add('erro');
+      return;
+    }
+
+    msgErro.style.display = 'none';
+    inputTitulo.classList.remove('erro');
+
+    const body = { titulo, solicitante, status };
+
+    try {
+      const res = await fetch(`${API}/solicitacoes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        alert(err.erro || 'Erro ao criar solicitação.');
+        return;
+      }
+
+      const nova = await res.json();
+      todas.push(nova);
+    } catch {
+      // Fallback offline
+      const nova = { id: Date.now(), titulo, solicitante, status };
+      todas.push(nova);
+    }
+
+    document.getElementById('titulo').value = '';
+    document.getElementById('solicitante').value = '';
+    document.getElementById('status-novo').value = 'Pendente';
+    renderizar();
+  }
+
+  // ── Editar status ─────────────────────────────────────────────────────────
+  function abrirModal(id) {
+    editandoId = id;
+    const sol = todas.find(s => s.id === id);
+    document.getElementById('novo-status-modal').value = sol.status;
+    document.getElementById('overlay').classList.add('ativo');
+  }
+
+  function fecharModal() {
+    document.getElementById('overlay').classList.remove('ativo');
+    editandoId = null;
+  }
+
+  async function salvarStatus() {
+    const novoStatus = document.getElementById('novo-status-modal').value;
+
+    try {
+      const res = await fetch(`${API}/solicitacoes/${editandoId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: novoStatus }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        alert(err.erro || 'Erro ao atualizar.');
+        return;
+      }
+
+      const atualizada = await res.json();
+      const idx = todas.findIndex(s => s.id === editandoId);
+      if (idx !== -1) todas[idx] = atualizada;
+    } catch {
+      // Fallback offline
+      const idx = todas.findIndex(s => s.id === editandoId);
+      if (idx !== -1) todas[idx].status = novoStatus;
+    }
+
+    fecharModal();
+    renderizar();
+  }
+
+  // ── Filtro e renderização ─────────────────────────────────────────────────
+  function filtrar() { renderizar(); }
+
+  function renderizar() {
+    const filtro = document.getElementById('filtro-status').value;
+    const lista = filtro ? todas.filter(s => s.status === filtro) : todas;
+
+    // Resumo
+    document.getElementById('total').textContent = todas.length;
+    document.getElementById('qtd-pendente').textContent = todas.filter(s => s.status === 'Pendente').length;
+    document.getElementById('qtd-concluida').textContent = todas.filter(s => s.status === 'Concluída').length;
+
+    const tbody = document.getElementById('tabela-body');
+
+    if (lista.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" class="vazio">Nenhuma solicitação encontrada.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = lista.map(s => `
+      <tr>
+        <td>${s.id}</td>
+        <td><strong>${s.titulo}</strong></td>
+        <td>${s.solicitante || '—'}</td>
+        <td><span class="badge ${badgeClass(s.status)}">${s.status}</span></td>
+        <td>
+          <div class="actions">
+            <button class="btn btn-warning btn-sm" onclick="abrirModal(${s.id})">Alterar Status</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+  }
+
+  function badgeClass(status) {
+    const map = {
+      'Pendente': 'badge-pendente',
+      'Em andamento': 'badge-andamento',
+      'Concluída': 'badge-concluida',
+      'Cancelada': 'badge-cancelada',
+    };
+    return map[status] || 'badge-pendente';
+  }
+
+  // Fechar modal clicando fora
+  document.getElementById('overlay').addEventListener('click', e => {
+    if (e.target === e.currentTarget) fecharModal();
+  });
+</script>
+</body>
+</html>
